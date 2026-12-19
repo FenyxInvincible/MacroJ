@@ -1,9 +1,9 @@
 package local.macroj.data.macro;
 
 import com.google.gson.reflect.TypeToken;
-import local.macroj.data.MacroBaseActionData;
 import local.macroj.data.MacroKey;
 import local.macroj.data.ScreenPosition;
+import local.macroj.data.UseKeyData;
 import local.macroj.sender.Sender;
 import local.macroj.utils.ScreenPicker;
 import lombok.Data;
@@ -55,6 +55,7 @@ public class SwitchCaseByColor implements Macro {
         }
 
         if(switchCases.defaultAction != null) {
+            log.info("{}", switchCases.defaultAction);
             sender.handleMacroBaseAction(switchCases.defaultAction, keyInitiator);
         }
     }
@@ -62,7 +63,7 @@ public class SwitchCaseByColor implements Macro {
     @Data
     public static class SwitchCases {
         private ArrayList<SwitchCase> cases;
-        private MacroBaseActionData defaultAction;
+        private UseKeyData defaultAction;
 
         private boolean invert = false;
     }
@@ -76,6 +77,6 @@ public class SwitchCaseByColor implements Macro {
         private Color color;
 
         @NonNull
-        private MacroBaseActionData key;
+        private UseKeyData key;
     }
 }

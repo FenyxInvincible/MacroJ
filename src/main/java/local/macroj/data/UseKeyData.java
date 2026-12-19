@@ -15,4 +15,7 @@ public class UseKeyData extends MacroBaseActionData {
 
     @Builder.Default
     private Key.Action action = Key.Action.Send;
+
+    @Builder.Default
+    private Boolean propagate = false;
 }

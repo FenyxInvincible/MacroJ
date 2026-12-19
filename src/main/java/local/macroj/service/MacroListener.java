@@ -3,13 +3,17 @@ package local.macroj.service;
 import com.sun.jna.Structure;
 import com.sun.jna.platform.win32.WinUser;
 import local.macroj.data.Key;
+import local.macroj.data.KeyObservable;
 import local.macroj.data.MacroKey;
+import local.macroj.data.macro.eldenring.data.KeyActions;
 import local.macroj.jna.hook.key.KeyEventReceiver;
 import local.macroj.jna.hook.mouse.struct.MOUSEHOOKSTRUCT;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Lazy;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
 
 import static local.macroj.jna.Windows.IS_MACRO;
 
@@ -24,6 +28,22 @@ public class MacroListener {
 
     private final KeyManager keyManager;
     private final MacroFactory macroFactory;
+
+    private final ArrayList<KeyObservable> subscribers = new ArrayList<>();
+
+    public void subscribeToEvents(KeyObservable obj) {
+        subscribers.add(obj);
+        log.info("Subscribed to key events: {}", obj);
+    }
+
+    public void unsubscribeToEvents(KeyObservable obj) {
+        subscribers.remove(obj);
+        log.info("Unsubscribed to key events: {}", obj);
+    }
+
+    public void notifySend(Key key, KeyActions keyActions) {
+        subscribers.forEach(keyObservable -> keyObservable.keyActionNotification(key, keyActions));
+    }
 
     /**
      *
@@ -77,21 +97,23 @@ public class MacroListener {
         //we will ignore key event when resend appears due to key holding
         boolean ignore = key.isPressed();
         key.pressed();
+        subscribers.forEach(keyObservable -> keyObservable.keyActionNotification(key, KeyActions.Pressed));
         MacroKey mk = macroFactory.getMacro(key);
         if (mk != null) {
             if(ignore) {
                 return true;
             }
-            log.info("Execute macro {}", mk);
+            log.info("Execute macro {} on pressed", mk);
             return macroFactory.execute(mk, pressState);
         }
         return false;
     }
     private boolean keyReleased(Key key, EventState pressState) {
         key.released();
-
+        subscribers.forEach(keyObservable -> keyObservable.keyActionNotification(key, KeyActions.Released));
         MacroKey mk = macroFactory.getMacro(key);
         if (mk != null) {
+            log.info("Execute macro {} on released", mk);
             return macroFactory.execute(mk, pressState);
         }
 

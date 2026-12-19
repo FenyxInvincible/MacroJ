@@ -8,6 +8,7 @@ import local.macroj.jna.hook.mouse.MouseHookManager;
 import local.macroj.sender.JnaSender;
 import local.macroj.sender.Sender;
 import local.macroj.serialization.*;
+import local.macroj.service.MacroListener;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -35,8 +36,8 @@ public class ApplicationConfig {
     }
 
     @Bean
-    public Sender sender(){
-        return new JnaSender();
+    public Sender sender(MacroListener listener){
+        return new JnaSender(listener);
     }
 
     @Bean

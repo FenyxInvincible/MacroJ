@@ -1,15 +1,21 @@
 package local.macroj.sender;
 
 import local.macroj.data.Key;
+import local.macroj.data.macro.eldenring.data.KeyActions;
 import local.macroj.jna.Keyboard;
 import local.macroj.jna.Mouse;
 import local.macroj.key.MouseKey;
+import local.macroj.service.MacroListener;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 @Component
 @Slf4j
+@RequiredArgsConstructor
 public class JnaSender implements Sender{
+
+    private final MacroListener mainListener;
 
     @Override
     public void pressKey(Key key, boolean allowRecursive) {
@@ -17,6 +23,7 @@ public class JnaSender implements Sender{
             mouseKeyPress(MouseKey.of(key.getKeyText()), allowRecursive);
         } else {
             Keyboard.sendKeyDown(key, allowRecursive);
+            mainListener.notifySend(key, KeyActions.Pressed);
             log.info("JnaSender pressKey {} allow recursive: {}", key, allowRecursive);
         }
     }
@@ -27,7 +34,8 @@ public class JnaSender implements Sender{
             mouseKeyRelease(MouseKey.of(key.getKeyText()), allowRecursive);
         } else {
             Keyboard.sendKeyUp(key, allowRecursive);
-            log.debug("JnaSender releaseKey {} allow recursive: {}", key, allowRecursive);
+            mainListener.notifySend(key, KeyActions.Released);
+            log.info("JnaSender releaseKey {} allow recursive: {}", key, allowRecursive);
         }
     }
 
@@ -38,8 +46,11 @@ public class JnaSender implements Sender{
                 sendMouseKey(MouseKey.of(key.getKeyText()), delay, allowRecursive);
             } else {
                 Keyboard.sendKeyDown(key, allowRecursive);
+                mainListener.notifySend(key, KeyActions.Pressed);
                 Thread.sleep(delay);
                 Keyboard.sendKeyUp(key, allowRecursive);
+                mainListener.notifySend(key, KeyActions.Released);
+                log.info("JnaSender send {} allow recursive: {}", key, allowRecursive);
             }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

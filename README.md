@@ -200,6 +200,21 @@ Send sequence of keys with specified delay between
 }
 ```
 
+### ConsecutivePress
+Uses the same non-empty list of actions as `SendSequence`, but sends only one action per execution. Each instance advances through its list and starts over after the last action. Reconfiguring the macro restarts the list.
+
+```json
+"CAPSLOCK": {
+    "onPress": {
+        "macroClass": "ConsecutivePress",
+        "params": [
+            {"key": "4", "delay": 30},
+            {"key": "E", "delay": 30}
+        ]
+    }
+}
+```
+
 ### SpamSequence
 Send sequence of keys while key is pressed. Loop will be interrupted when key is released.
 Rest of unsent key will not be sent.

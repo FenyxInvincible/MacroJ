@@ -178,6 +178,18 @@
             }
         }
     },
+    "0": {
+        "onPress": {
+            "macroClass": "ConsecutivePress",
+            "params": [
+                {"key": "m", "delay": 100},
+                {"key": "a", "delay": 100},
+                {"key": "c", "delay": 100},
+                {"key": "r", "delay": 100},
+                {"key": "o", "delay": 100}
+            ]
+        }
+    },
     "macro1": {
         "onPress": {
             "macroClass": "SendSequence",

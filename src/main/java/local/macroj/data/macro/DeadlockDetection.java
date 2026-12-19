@@ -27,7 +27,7 @@ public class DeadlockDetection implements Macro {
 
             for (ThreadInfo info : infos) {
                 StackTraceElement[] stack = info.getStackTrace();
-                log.error("Deadlock is found: {}", stack);
+                log.error("Deadlock is found: {}", (Object[]) stack);
             }
         } else {
             log.info("No deadlock found");

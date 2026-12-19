@@ -30,7 +30,7 @@ public class MacroThreads {
 
         if (macroThread.isFree()) {
             log.info("Thread is free {}", macro.getClass());
-            macroThread.execute(macro);
+            macroThread.execute(macro, eventType);
         } else {
             log.warn("Thread is busy. Skipping");
         }
@@ -50,10 +50,11 @@ public class MacroThreads {
             return isFree.get();
         }
 
-        public void execute(final Macro macro) {
+        public void execute(final Macro macro, MacroListener.EventState eventType) {
             isFree.set(false);
             executor.execute(() -> {
                 log.debug("Obtaining thread for {}", macro.getClass());
+                macro.setEventType(eventType);
                 macro.run();
                 isFree.set(true);
                 log.debug("Releasing thread for {}", macro.getClass());

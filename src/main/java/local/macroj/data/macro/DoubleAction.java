@@ -4,12 +4,9 @@ import com.google.gson.reflect.TypeToken;
 import local.macroj.data.Key;
 import local.macroj.data.MacroKey;
 import local.macroj.sender.Sender;
-import local.macroj.service.KeyManager;
-import lombok.Builder;
+import local.macroj.service.MacroListener;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
-import lombok.Value;
-import lombok.experimental.PackagePrivate;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Scope;
 import org.springframework.stereotype.Component;
@@ -23,9 +20,12 @@ import java.lang.reflect.Type;
 public class DoubleAction implements Macro {
 
     private final Sender sender;
+    private final DoubleActionMemory memory;
 
     private DoubleActionData data;
     private MacroKey initiator;
+
+    private MacroListener.EventState eventType = MacroListener.EventState.UNKNOWN;
 
     @Override
     public Type getParamsType() {
@@ -39,26 +39,31 @@ public class DoubleAction implements Macro {
     }
 
     @Override
+    public void setEventType(MacroListener.EventState eventType) {
+        this.eventType = eventType;
+    }
+
+    @Override
     public void run() {
 
         boolean initialState = initiator.getKey().isPressed();
 
-        long start = System.currentTimeMillis();
-        Key key = data.longKey;
-        while (System.currentTimeMillis() - start < data.longPressMs) {
-            try {
-                if (initiator.getKey().isPressed() != initialState) {
-                    key = data.shortKey;
-                    break;
-                }
-                Thread.sleep(10);
-            } catch (InterruptedException e) {
-                throw new RuntimeException(e);
+        if(eventType == MacroListener.EventState.DOWN) {
+            if(initiator.getKey().isPressed()){
+                long start = System.currentTimeMillis();
+                memory.pressed.put(initiator.getKey().getKeyCode(), start);
+                log.info("start set: " + start);
             }
         }
-        log.debug("DoubleAction: sending key {} data: {}", key, data);
-        sender.sendKey(key, data.pressReleaseDelayMs, !key.equals(initiator.getKey()) && data.propagateCall);
-
+        if(eventType == MacroListener.EventState.UP) {
+            long start = memory.pressed.getOrDefault(initiator.getKey().getKeyCode(), 0L);
+            log.info("start obtained: " + start);
+            if(System.currentTimeMillis() - start < data.longPressMs) {
+                sender.sendKey(data.shortKey,data.pressReleaseDelayMs, !data.shortKey.equals(initiator.getKey()) && data.propagateCall);
+            } else {
+                sender.sendKey(data.longKey,data.pressReleaseDelayMs, !data.longKey.equals(initiator.getKey()) && data.propagateCall);
+            }
+        }
     }
 
     @Data

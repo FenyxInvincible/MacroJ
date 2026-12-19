@@ -1,7 +1,10 @@
 package local.macroj.sender;
 
 import local.macroj.data.Key;
+import local.macroj.data.macro.eldenring.data.KeyActions;
 import local.macroj.key.MouseKey;
+import local.macroj.service.MacroListener;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.stereotype.Component;
@@ -17,7 +20,9 @@ import java.awt.event.InputEvent;
 @Component
 @Qualifier("Robot")
 @Slf4j
+@RequiredArgsConstructor
 public class RobotSender implements Sender{
+    private final MacroListener mainListener;
 
     private Robot robot;
 
@@ -29,12 +34,14 @@ public class RobotSender implements Sender{
     @Override
     public void pressKey(Key key, boolean allowRecursive) {
         robot.keyPress(key.getKeyCode());
+        mainListener.notifySend(key, KeyActions.Pressed);
         log.debug("RobotSender pressKey {} allow recursive: {}", key, allowRecursive);
     }
 
     @Override
     public void releaseKey(Key key, boolean allowRecursive) {
         robot.keyRelease(key.getKeyCode());
+        mainListener.notifySend(key, KeyActions.Released);
         log.debug("RobotSender releaseKey {} allow recursive: {}", key, allowRecursive);
     }
 
@@ -42,9 +49,9 @@ public class RobotSender implements Sender{
     public void sendKey(Key key, int delay, boolean allowRecursive) {
 
         try {
-            pressKey(key);
+            pressKey(key, allowRecursive);
             Thread.sleep(delay);
-            releaseKey(key);
+            releaseKey(key, allowRecursive);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }

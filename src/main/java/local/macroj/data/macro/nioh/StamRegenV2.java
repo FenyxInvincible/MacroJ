@@ -2,9 +2,12 @@ package local.macroj.data.macro.nioh;
 
 import com.google.gson.reflect.TypeToken;
 import local.macroj.data.Key;
+import local.macroj.data.KeyObservable;
 import local.macroj.data.MacroKey;
 import local.macroj.data.macro.Macro;
+import local.macroj.data.macro.eldenring.data.KeyActions;
 import local.macroj.sender.Sender;
+import local.macroj.service.MacroListener;
 import local.macroj.utils.Overlay;
 import local.macroj.utils.ScreenPicker;
 import lombok.Data;
@@ -36,11 +39,12 @@ public class StamRegenV2 implements Macro {
 
     private final Sender sender;
     private final Overlay overlay;
+    private final MacroListener mainListener;
 
     private static final AtomicBoolean isInterrupted = new AtomicBoolean(false);
     private static final AtomicBoolean isStarted = new AtomicBoolean(false);
     private StagRegenData macroData;
-    private Color spiritPixelColor;
+
 
     @Override
     public void run() {
@@ -49,6 +53,9 @@ public class StamRegenV2 implements Macro {
             isStarted.set(true);
             isInterrupted.set(false);
             toggleOverlay();
+            if(macroData.isSpiritChangeActive) {
+                macroData.spiritPixelColor = ScreenPicker.pickRGBColor(macroData.spiritPixelX, macroData.spiritPixelY);
+            }
         } else {
             isStarted.set(false);
             isInterrupted.set(true);
@@ -77,14 +84,19 @@ public class StamRegenV2 implements Macro {
     public void setParams(Object param, MacroKey self) {
         StagRegenData params = (StagRegenData) param;
         macroData = params;
-        spiritPixelColor = ScreenPicker.dwordToColor(macroData.spiritPixelColorDword);
     }
 
-    class RegenDaemon implements Runnable {
+    class RegenDaemon implements Runnable, KeyObservable {
+
+        private long lastChangeKeyPressed = 0;
+        private final long ignoreChangeSpiritInterval = 200;
+        //expecting we change spirit to desired, no need to check further
+        private final long maxChangeSpiritInterval = 2000;
 
         @Override
         public void run() {
-            int iteration = 0;
+            log.info("Trying to subscribe to key events");
+            mainListener.subscribeToEvents(this);
 
             while (!isInterrupted.get()) {
                 try {
@@ -114,26 +126,33 @@ public class StamRegenV2 implements Macro {
                     }
 
                     //SPIRIT
-                    if(macroData.isSpiritChangeActive) {
-                        if (iteration > 4) {
-                            Color pixel = ScreenPicker.pickRGBColor(macroData.spiritPixelX, macroData.spiritPixelY);
-                            log.debug("checkedPixel {} SPIRIT_COLOR {}", pixel, macroData.spiritPixelColorDword);
-
-                            if (!ScreenPicker.colorCloseTo(pixel, spiritPixelColor, 20)) {
-                                sender.sendKey(macroData.changeSpiritKey, 30);
-                            }
-                            iteration = 0;
+                    boolean isNotPressedRecently = System.currentTimeMillis() - lastChangeKeyPressed > ignoreChangeSpiritInterval;
+                    boolean isMaxIntervalExceeded = System.currentTimeMillis() - lastChangeKeyPressed > maxChangeSpiritInterval;
+                    log.debug("Spirit change active {} is not pressed recently {} and max interval exceeded {}: {}/{}", macroData.isSpiritChangeActive, isNotPressedRecently, isMaxIntervalExceeded, System.currentTimeMillis(), lastChangeKeyPressed);
+                    if(macroData.isSpiritChangeActive && isNotPressedRecently && !isMaxIntervalExceeded) {
+                        Color pixel = ScreenPicker.pickRGBColor(macroData.spiritPixelX, macroData.spiritPixelY);
+                        log.debug("Comparing expected {} with actual {}", macroData.spiritPixelColor, pixel);
+                        if (!ScreenPicker.colorCloseTo(pixel, macroData.spiritPixelColor, 20)) {
+                            sender.sendKey(macroData.changeSpiritKey, 500);
                         }
-                        iteration++;
                     }
 
                     Thread.sleep(100);
 
                 } catch (IOException | InterruptedException e) {
+                    mainListener.unsubscribeToEvents(this);
                     e.printStackTrace();
                 }
             }
+            mainListener.unsubscribeToEvents(this);
             isInterrupted.set(false);
+        }
+
+        @Override
+        public void keyActionNotification(Key key, KeyActions actions) {
+            if(key == macroData.changeSpiritKey) {
+                lastChangeKeyPressed = System.currentTimeMillis();
+            }
         }
     }
 
@@ -154,10 +173,10 @@ public class StamRegenV2 implements Macro {
         private final double ratio;
 
         //spirit change settings
-        private final boolean isSpiritChangeActive = false;
+        private final boolean isSpiritChangeActive;
         private final Key changeSpiritKey;
         private final int spiritPixelX;
         private final int spiritPixelY;
-        private final int spiritPixelColorDword;
+        private Color spiritPixelColor;
     }
 }

@@ -165,6 +165,8 @@ public class PixelChecker implements Macro {
          */
         private boolean equality = true;
         private int refreshTimeMs = 200;
+        private int numbersOfCheck = 1;
+        private int leftRightPixels = 0;//if numbersOfCheck > 1 next checks will be executed left right horizontally
         @NonNull
         private Integer x;
         @NonNull

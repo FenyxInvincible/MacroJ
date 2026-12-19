@@ -26,7 +26,7 @@ public class SendSequence implements Macro {
     @Override
     public void run() {
         try {
-            sender.handleMacroBaseActions(sendKeys, self);
+            sendKeys.forEach(k -> sender.handleMacroBaseAction(k, self));
         } catch (Exception e) {
             log.error("Unhandled exception while sending sequence: params {}", sendKeys, e);
         }

@@ -21,7 +21,7 @@ public class UseKeyDataDeserializer implements JsonDeserializer<UseKeyData> {
     @Override
     public UseKeyData deserialize(JsonElement json, Type typeOfT, JsonDeserializationContext context) throws JsonParseException {
         var data = json.getAsJsonObject();
-        final Object[] params = new Object[3];
+        final Object[] params = new Object[4];
 
         data.entrySet().forEach(e -> {
             if (e.getKey().equalsIgnoreCase("key")) {
@@ -46,6 +46,9 @@ public class UseKeyDataDeserializer implements JsonDeserializer<UseKeyData> {
             if (e.getKey().equalsIgnoreCase("action")) {
                 params[2] = context.deserialize(e.getValue(), Key.Action.class);
             }
+            if (e.getKey().equalsIgnoreCase("propagate")) {
+                params[3] = context.deserialize(e.getValue(), Boolean.class);
+            }
         });
 
         var builder = UseKeyData.builder();
@@ -56,7 +59,9 @@ public class UseKeyDataDeserializer implements JsonDeserializer<UseKeyData> {
         if (params[2] != null) {
             builder.action((Key.Action) params[2]);
         }
-
+        if (params[3] != null) {
+            builder.propagate((Boolean) params[3]);
+        }
 
         return builder.key((Key) params[0]).build();
     }

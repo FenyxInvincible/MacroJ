@@ -16,6 +16,7 @@ import java.util.List;
  * Default implementations of methods should prevent recursive calls
  */
 public interface Sender {
+
     /**
      *
      * @param key
@@ -136,19 +137,17 @@ public interface Sender {
 
     default void sendKeys(List<UseKeyData> sendKeys, int sendDelay, MacroKey initiator) {
         sendKeys.stream().forEach(k -> {
-            send(k, sendDelay, initiator);
+            send(k, sendDelay);
         });
     };
 
-    default void send(UseKeyData useKeyData, int defaultDelay, MacroKey initiator) {
-        boolean allowPropagation = !initiator.getKey().equals(useKeyData.getKey());
-
+    default void send(UseKeyData useKeyData, int defaultDelay) {
         if (useKeyData.getAction() == Key.Action.Press) {
-            pressKey(useKeyData.getKey(), allowPropagation);
+            pressKey(useKeyData.getKey(), useKeyData.getPropagate());
         } else if (useKeyData.getAction() == Key.Action.Release) {
-            releaseKey(useKeyData.getKey(), allowPropagation);
+            releaseKey(useKeyData.getKey(), useKeyData.getPropagate());
         } else {
-            sendKey(useKeyData.getKey(), defaultDelay, allowPropagation);
+            sendKey(useKeyData.getKey(), defaultDelay, useKeyData.getPropagate());
         }
     };
 
@@ -172,11 +171,11 @@ public interface Sender {
             if (macroBaseActionData instanceof UseKeyData) {
                 var useKeyData = (UseKeyData) macroBaseActionData;
                 if (useKeyData.getAction() == Key.Action.Press) {
-                    pressKey(useKeyData.getKey());
+                    pressKey(useKeyData.getKey(), useKeyData.getPropagate());
                 } else if (useKeyData.getAction() == Key.Action.Release) {
-                    releaseKey(useKeyData.getKey());
+                    releaseKey(useKeyData.getKey(), useKeyData.getPropagate());
                 } else {
-                    send(useKeyData, useKeyData.getDelay(), keyInitiator);
+                    send(useKeyData, useKeyData.getDelay());
                 }
             } else if (macroBaseActionData instanceof MouseMoveData) {
                 try {

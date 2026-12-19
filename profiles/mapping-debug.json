@@ -1,0 +1,40 @@
+{
+  "=": {
+    "onPress": {
+      "macroClass": "SwitchCaseByColor",
+      "params": {
+        "cases": [
+          {
+            "pixel": {"x": 0, "y": 0 },//could be found by usage of Debug macro
+            "color": {"r": 255, "g": 255, "b": 0},//could be found by usage of Debug macro
+            "key": {"key": "macro2", "delay": 0, "propagate": true}//similar to other use keys may contain key, delay, action
+          }
+        ],
+        "defaultAction": {"key": "macro1", "delay": 30, "propagate": true}//Optional. similar to other use keys may contain key, delay, action
+      }
+    }
+  },
+  //change stance: need to adjust game keybinding
+  "macro1": {
+    "onPress": {
+      "macroClass": "SendSequence",
+      "params": [
+        {"key": "MMB", "delay": 600},
+        {"key": "NUMPAD5", "delay": 30}
+      ]
+    }
+  },
+  //change skills panel to 2 on press and back to 1 on release
+  //change panel in game needs to be changed to LEFT and RIGHT
+  "macro2": {
+    "onPress": {
+      "macroClass": "SendSequence",
+      "params": [
+        {"key": "SPACE", "delay": 100},
+        {"key": "A", "delay": 30, "action": "press"},
+        {"key": "RMB", "delay": 30},
+        {"key": "A", "delay": 30, "action": "release"},
+      ]
+    }
+  }
+}
