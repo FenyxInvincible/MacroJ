@@ -125,6 +125,27 @@ Required params - json object with `imagePath`, `scaleX`, `scaleY` keys.
 }
 ```
 
+### ScreenProjection
+
+Projects a live screen rectangle into another rectangle on the overlay. Calling the same macro again removes the projection. Stopping the profile also removes it.
+
+Both rectangles use screen pixel coordinates. The image is stretched to the target width and height, allowing upscaling or downscaling independently on each axis. Width, height and `refreshRate` must be positive; `refreshRate` is the interval in milliseconds.
+
+```json
+"F10": {
+    "onPress": {
+        "macroClass": "ScreenProjection",
+        "params": {
+            "source": {"x": 100, "y": 100, "width": 200, "height": 150},
+            "target": {"x": 600, "y": 100, "width": 400, "height": 300},
+            "refreshRate": 33
+        }
+    }
+}
+```
+
+The existing overlay covers the primary screen, so place the target there. Keep source and target separate to avoid capturing the projection itself.
+
 ### Gesture
 Allows to bind four actions for one key. When key is pressed and mouse direction is UP/DOWN/LEFT/RIGHT specific key is mapped.
 

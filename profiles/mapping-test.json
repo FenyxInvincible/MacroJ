@@ -239,6 +239,16 @@
             }
         }
     },
+    "F10": {//toggle live screen projection; press again to remove it
+        "onPress": {
+            "macroClass": "ScreenProjection",
+            "params": {
+                "source": {"x": 100, "y": 100, "width": 200, "height": 150},
+                "target": {"x": 600, "y": 100, "width": 400, "height": 300},
+                "refreshRate": 33
+            }
+        }
+    },
     "F11": {
         "onPress": {
             "macroClass": "Debug"
