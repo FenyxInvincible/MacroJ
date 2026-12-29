@@ -131,6 +131,8 @@ Projects a live screen rectangle into another rectangle on the overlay. Calling 
 
 Both rectangles use screen pixel coordinates. The image is stretched to the target width and height, allowing upscaling or downscaling independently on each axis. Width, height and `refreshRate` must be positive; `refreshRate` is the interval in milliseconds.
 
+Optional `transparency`, at the same level as `refreshRate`, ranges from `0` (fully opaque, the default) to `1` (fully transparent).
+
 ```json
 "F10": {
     "onPress": {
@@ -138,7 +140,8 @@ Both rectangles use screen pixel coordinates. The image is stretched to the targ
         "params": {
             "source": {"x": 100, "y": 100, "width": 200, "height": 150},
             "target": {"x": 600, "y": 100, "width": 400, "height": 300},
-            "refreshRate": 33
+            "refreshRate": 33,
+            "transparency": 0.3
         }
     }
 }
@@ -315,6 +318,31 @@ Pressing macro key starts listening. Pressing it again, will stop listening
     }
 }
 ```
+
+### MultiPixelChecker
+Works like **PixelChecker**, but checks a non-empty list of pixels. By default all
+checks must pass; set `any` to `true` to run the actions when at least one passes.
+Each pixel uses `equality: true` by default. If `desiredColor` is omitted, its
+color is captured when listening starts. The key toggles listening on and off.
+
+```json
+"CAPSLOCK": {
+    "onPress": {
+        "macroClass": "MultiPixelChecker",
+        "params": {
+            "pixels": [
+                {"x": 158, "y": 1378, "desiredColor": {"r": 0, "g": 0, "b": 0}},
+                {"x": 200, "y": 1378, "equality": false}
+            ],
+            "any": false,
+            "keys": [{"key": "1", "delay": 1500}],
+            "refreshTimeMs": 200
+        }
+    }
+}
+```
+
+The optional `icon` has the same format and default as in **PixelChecker**.
 
 ### PixelColor
 Similar to **PixelChecker** validates pixel color, but unlike of it validates only specific amount of times

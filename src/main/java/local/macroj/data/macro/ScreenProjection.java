@@ -24,6 +24,7 @@ public class ScreenProjection implements Macro {
     private final Overlay.OverlayLabel drawId = Overlay.getRandomLabel();
     private Rectangle source;
     private Rectangle target;
+    private float opacity = 1f;
     private int refreshRate;
     private Timer timer;
 
@@ -43,10 +44,15 @@ public class ScreenProjection implements Macro {
         if (params.getRefreshRate() <= 0) {
             throw new IllegalArgumentException("ScreenProjection refreshRate must be positive (milliseconds)");
         }
+        float transparency = params.getTransparency();
+        if (!Float.isFinite(transparency) || transparency < 0f || transparency > 1f) {
+            throw new IllegalArgumentException("ScreenProjection transparency must be between 0 and 1");
+        }
 
         shutdown();
         source = newSource;
         target = newTarget;
+        opacity = 1f - transparency;
         refreshRate = params.getRefreshRate();
     }
 
@@ -85,9 +91,11 @@ public class ScreenProjection implements Macro {
         try {
             BufferedImage image = robot.createScreenCapture(source);
             Rectangle destination = new Rectangle(target);
+            float frameOpacity = opacity;
             overlay.draw(drawId, graphics -> {
                 Graphics2D scaledGraphics = (Graphics2D) graphics.create();
                 try {
+                    scaledGraphics.setComposite(AlphaComposite.getInstance(AlphaComposite.SRC_OVER, frameOpacity));
                     scaledGraphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION,
                             RenderingHints.VALUE_INTERPOLATION_BILINEAR);
                     scaledGraphics.drawImage(image, destination.x, destination.y,
@@ -116,6 +124,7 @@ public class ScreenProjection implements Macro {
         private Area source;
         private Area target;
         private int refreshRate;
+        private float transparency;
     }
 
     @Data

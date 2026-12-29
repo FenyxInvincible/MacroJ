@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.function.BooleanSupplier;
 
 /**
  * Creates daemon thread to check pixel by equality. Executes actions
@@ -79,6 +80,22 @@ public class PixelChecker implements Macro {
         log.info("Macro PixelChecker has been terminated by shutdown");
     }
 
+    protected Color pickColor(int x, int y) {
+        return ScreenPicker.pickRGBColor(x, y);
+    }
+
+    protected BooleanSupplier createCondition(PixelCheckerData data) {
+        Color checkingColor = data.desiredColor != null ?
+                data.desiredColor :
+                pickColor(data.getX(), data.getY());
+        return () -> {
+            Color currentColor = pickColor(data.getX(), data.getY());
+            log.debug("Current color: {} Desired color: {} Logic: {}",
+                    currentColor, checkingColor, data.isEquality() ? "equality" : "non equality");
+            return data.isEquality() == currentColor.equals(checkingColor);
+        };
+    }
+
     @RequiredArgsConstructor
     private class PixelHunterDaemon implements Runnable {
 
@@ -89,30 +106,18 @@ public class PixelChecker implements Macro {
         @SneakyThrows
         @Override
         public void run() {
-            //if color is not specified, we check current color by coords
-            Color color = data.desiredColor != null ?
-                    data.desiredColor :
-                    ScreenPicker.pickRGBColor(data.getX(), data.getY());
+            BooleanSupplier condition = createCondition(data);
             createIcon();
-            checking(color);
+            checking(condition);
         }
 
-        protected void checking(Color checkingColor) throws InterruptedException {
+        protected void checking(BooleanSupplier condition) throws InterruptedException {
             try {
-                log.info("Daemon has started checking: color {}", checkingColor);
+                log.info("Daemon has started checking pixels");
                 while (!Thread.interrupted()) {
-                    Color currentColor = ScreenPicker.pickRGBColor(data.getX(), data.getY());
-
-                    log.debug(
-                        "Current color: {} Desired color: {} Logic: {}",
-                        currentColor,
-                        checkingColor,
-                        data.isEquality() ? "equality" : "non equality"
-                    );
-
-                    if(data.isEquality() == currentColor.equals(checkingColor)) {
+                    if(condition.getAsBoolean()) {
                         sender.handleMacroBaseActions(data.getKeys(), initiator);
-                        log.info("Keys was sent: {} for colors: Desired: {}, Actual {}", data.getKeys(), checkingColor, currentColor);
+                        log.info("Keys were sent: {}", data.getKeys());
                     } else {
                         Thread.sleep(data.getRefreshTimeMs());
                     }
