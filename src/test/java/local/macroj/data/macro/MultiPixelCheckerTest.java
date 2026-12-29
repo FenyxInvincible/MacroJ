@@ -8,6 +8,7 @@ import local.macroj.sender.Sender;
 import local.macroj.serialization.ColorDeserializer;
 import local.macroj.utils.Overlay;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 import java.awt.*;
 import java.util.List;
@@ -72,6 +73,23 @@ class MultiPixelCheckerTest {
         assertThrows(IllegalArgumentException.class, () -> checker.setParams(parse("{\"pixels\":[]}"), null));
         assertThrows(IllegalArgumentException.class, () -> checker.setParams(parse("{\"pixels\":[null]}"), null));
         assertThrows(IllegalArgumentException.class, () -> checker.setParams(parse("{\"pixels\":[{\"x\":1}]}"), null));
+    }
+
+    @Test
+    void springResolvesEachMacroByItsOwnType() {
+        try (AnnotationConfigApplicationContext context = new AnnotationConfigApplicationContext()) {
+            context.getBeanFactory().registerSingleton("sender", sender);
+            context.getBeanFactory().registerSingleton("overlay", mock(Overlay.class));
+            context.register(PixelChecker.class, MultiPixelChecker.class);
+            context.refresh();
+
+            PixelChecker single = context.getBean(PixelChecker.class);
+            MultiPixelChecker multiple = context.getBean(MultiPixelChecker.class);
+            assertEquals(PixelChecker.class, single.getClass());
+            assertEquals(MultiPixelChecker.class, multiple.getClass());
+            single.shutdown();
+            multiple.shutdown();
+        }
     }
 
     @Test
